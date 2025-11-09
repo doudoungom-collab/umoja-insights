@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Umoja Insights — Africa's Real-Time Economic Intelligence</title>
+  <meta name="description" content="Umoja Insights — L'Afrique, en données et en perspective. FlashBriefs • DeepReports • IntelBriefs" />
+  <!-- Tailwind CDN (JIT build for prototyping) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { box-sizing: border-box; }
+    :root {
+      --bg: #07121a;
+      --panel: #0f1b26;
+      --accent: #FFD60A;
+      --accent-2: #D9A441;
+      --muted: #aab6c2;
+    }
+    body {
+      background: linear-gradient(180deg, var(--bg), #061018);
+      color: #e6eef6;
+      font-family: Inter, system-ui, sans-serif;
+    }
+    
+    /* Breaking news */
+    #breaking {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      transform: translateY(-120%);
+      transition: transform 0.5s ease;
+      z-index: 60;
+    }
+    #breaking.show { transform: translateY(0); }
+    .glow { box-shadow: 0 6px 30px rgba(255,214,10,0.12); }
+    
+    /* Tickers */
+    .ticker-container {
+      width: 100%;
+      overflow: hidden;
+      height: 24px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    .ticker-track {
+      display: inline-flex;
+      gap: 2.5rem;
+      animation: scroll-left 16s linear infinite;
+      white-space: nowrap;
+      font-size: 0.9rem;
+      color: #e6eef6;
+    }
+    .ticker-track span {
+      display: inline-flex;
+      align-items: center;
+      font-weight: 500;
+    }
+    .ticker-track b { font-weight: 600; margin-left: 4px; }
+    
+    /* Ticker speeds */
+    #cryptoTicker .ticker-track { animation-duration: 6s; }
+    #stocksTicker .ticker-track { animation-duration: 7s; animation-delay: -2.5s; }
+    #forexTicker .ticker-track { animation-duration: 8s; animation-delay: -4s; }
+    
+    @keyframes scroll-left {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    
+    /* Hover effects */
+    .ticker-container:hover {
+      background: rgba(255,214,10,0.08);
+      border-color: rgba(255,214,10,0.5);
+      transform: scale(1.02);
+    }
+    .ticker-container:hover .ticker-track { animation-play-state: paused; }
+    
+    /* Card effects */
+    .card-hover {
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    .card-hover:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3), 0 0 30px rgba(255,214,10,0.2);
+      border-color: rgba(255,214,10,0.5);
+    }
+    
+    .data-card {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    .data-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+      border-color: var(--accent);
+    }
+    .data-card:hover .data-icon {
+      transform: scale(1.2);
+      filter: drop-shadow(0 0 10px rgba(255,214,10,0.6));
+    }
+    .data-icon { transition: all 0.3s ease; }
+    
+    .forum-post {
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    .forum-post:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+      border-color: rgba(255,214,10,0.3);
+    }
+    
+    /* Shimmer effect */
+    .shimmer {
+      background: linear-gradient(90deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.02) 100%);
+      animation: shine 6s linear infinite;
+      background-size: 200% 100%;
+    }
+    @keyframes shine {
+      from { background-position: 0 0; }
+      to { background-position: 200% 0; }
+    }
+    
+    /* Mobile menu */
+    .mobile-menu {
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+    }
+    .mobile-menu.open { transform: translateX(0); }
+    
+    @media (max-width: 768px) {
+      .desktop-only { display: none; }
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- BREAKING NEWS BAR -->
+  <div id="breaking" class="bg-[rgba(2,6,23,0.86)] backdrop-blur-md text-[--text]">
+    <div class="mx-auto max-w-7xl px-4 py-2 flex items-center justify-center gap-4 glow">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl" aria-hidden>🚨</span>
+        <div id="breakingText" class="font-extrabold text-yellow-400 text-lg tracking-wide"></div>
+      </div>
+      <div id="breakingMeta" class="text-sm text-slate-200/70 ml-4"></div>
+    </div>
+  </div>
+
+  <!-- HEADER / HERO -->
+  <header class="relative pt-24 pb-6">
+    <div class="mx-auto max-w-7xl px-4">
+      <nav class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <div id="logo" class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-lg flex items-center justify-center bg-[--accent] shadow-md">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+                <path d="M3 12h18M12 3v18" stroke="#07121a" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <div class="text-2xl font-extrabold text-[--accent] tracking-tight">UMOJA INSIGHTS</div>
+              <div id="sloganSmall" class="text-sm text-[--muted]">Africa, in data and perspective</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hidden md:flex items-center gap-6 text-sm text-slate-200/90">
+          <a href="#" class="hover:text-[--accent] transition-colors">Home</a>
+          <a href="#insights" class="hover:text-[--accent] transition-colors">Insights</a>
+          <a href="#data" class="hover:text-[--accent] transition-colors">Data Explorer</a>
+          <a href="#forum" class="hover:text-[--accent] transition-colors">Forum</a>
+          <a href="#about" class="hover:text-[--accent] transition-colors">About</a>
+          
+          <!-- Language Selector -->
+          <div class="relative">
+            <button id="languageBtn" class="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-600 hover:border-[--accent] transition-colors">
+              <span class="text-lg">🌍</span>
+              <span id="currentLang">EN</span>
+              <svg class="w-4 h-4 transition-transform" id="langArrow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+              </svg>
+            </button>
+            
+            <div id="languageMenu" class="absolute right-0 top-full mt-2 w-48 bg-[--panel] border border-slate-600 rounded-lg shadow-xl opacity-0 invisible transform scale-95 transition-all duration-200 z-50">
+              <div class="py-2">
+                <button class="lang-option w-full px-4 py-2 text-left hover:bg-slate-700/50 transition-colors flex items-center gap-3" data-lang="fr" data-code="FR">
+                  <span class="text-lg">🇫🇷</span>
+                  <span>Français</span>
+                </button>
+                <button class="lang-option w-full px-4 py-2 text-left hover:bg-slate-700/50 transition-colors flex items-center gap-3" data-lang="en" data-code="EN">
+                  <span class="text-lg">🇬🇧</span>
+                  <span>English</span>
+                </button>
+                <button class="lang-option w-full px-4 py-2 text-left hover:bg-slate-700/50 transition-colors flex items-center gap-3" data-lang="ar" data-code="AR">
+                  <span class="text-lg">🇸🇦</span>
+                  <span>العربية</span>
+                </button>
+                <button class="lang-option w-full px-4 py-2 text-left hover:bg-slate-700/50 transition-colors flex items-center gap-3" data-lang="es" data-code="ES">
+                  <span class="text-lg">🇪🇸</span>
+                  <span>Español</span>
+                </button>
+                <button class="lang-option w-full px-4 py-2 text-left hover:bg-slate-700/50 transition-colors flex items-center gap-3" data-lang="pt" data-code="PT">
+                  <span class="text-lg">🇵🇹</span>
+                  <span>Português</span>
+                </button>
+                <button class="lang-option w-full px-4 py-2 text-left hover:bg-slate-700/50 transition-colors flex items-center gap-3" data-lang="tr" data-code="TR">
+                  <span class="text-lg">🇹🇷</span>
+                  <span>Türkçe</span>
+                </button>
+                <button class="lang-option w-full px-4 py-2 text-left hover:bg-slate-700/50 transition-colors flex items-center gap-3" data-lang="zh" data-code="ZH">
+                  <span class="text-lg">🇨🇳</span>
+                  <span>中文</span>
+                </button>
+                <button class="lang-option w-full px-4 py-2 text-left hover:bg-slate-700/50 transition-colors flex items-center gap-3" data-lang="sw" data-code="SW">
+                  <span class="text-lg">🇰🇪</span>
+                  <span>Kiswahili</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <button class="ml-2 px-4 py-2 rounded-full bg-[--accent] text-black font-semibold shadow hover:bg-[--accent-2] transition-colors">Sign in</button>
+        </div>
+
+        <div class="md:hidden">
+          <button id="mobileMenuBtn" class="px-3 py-2 border border-slate-700 rounded text-sm hover:border-[--accent] transition-colors">☰</button>
+        </div>
+      </nav>
+
+      <!-- Mobile Menu -->
+      <div id="mobileMenu" class="mobile-menu fixed top-0 right-0 h-full w-80 bg-[--panel] shadow-2xl z-50 md:hidden">
+        <div class="p-6">
+          <div class="flex justify-between items-center mb-8">
+            <div class="text-lg font-bold text-[--accent]">Menu</div>
+            <button id="closeMobileMenu" class="text-2xl text-slate-400 hover:text-white">×</button>
+          </div>
+          <nav class="space-y-4">
+            <a href="#" class="block py-3 text-slate-200 hover:text-[--accent] transition-colors">Home</a>
+            <a href="#insights" class="block py-3 text-slate-200 hover:text-[--accent] transition-colors">Insights</a>
+            <a href="#data" class="block py-3 text-slate-200 hover:text-[--accent] transition-colors">Data Explorer</a>
+            <a href="#forum" class="block py-3 text-slate-200 hover:text-[--accent] transition-colors">Forum</a>
+            <a href="#about" class="block py-3 text-slate-200 hover:text-[--accent] transition-colors">About</a>
+            <button class="w-full mt-6 px-4 py-3 rounded-full bg-[--accent] text-black font-semibold shadow hover:bg-[--accent-2] transition-colors">Sign in</button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Hero Content -->
+      <div class="mt-16 text-center">
+        <h1 class="text-5xl md:text-7xl font-black tracking-tight mb-6">
+          <span class="text-white">Africa's</span>
+          <span class="text-[--accent] block">Real-Time</span>
+          <span class="text-white">Intelligence</span>
+        </h1>
+        <p class="text-xl text-[--muted] max-w-2xl mx-auto mb-8">
+          FlashBriefs • DeepReports • IntelBriefs — Your source for economic intelligence in Africa
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <button class="px-8 py-4 bg-[--accent] text-black font-bold rounded-full text-lg hover:bg-[--accent-2] transition-colors shadow-lg">
+            Explore Insights
+          </button>
+          <button class="px-8 py-4 border-2 border-[--accent] text-[--accent] font-bold rounded-full text-lg hover:bg-[--accent] hover:text-black transition-colors">
+            View Demo
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 🔥 TICKERS SECTION -->
+  <section id="tickers" class="mt-8">
+    <div class="mx-auto max-w-7xl px-4 flex flex-col gap-0">
+      
+      <!-- 🌕 Cryptomonnaies africaines -->
+      <div class="bg-[rgba(2,6,23,0.86)] backdrop-blur-md border border-slate-700/40 rounded-xl p-4 overflow-hidden relative">
+        <h3 class="text-[--accent] font-semibold text-sm mb-2 text-center">Cryptomonnaies africaines</h3>
+        <div class="ticker-container" id="cryptoTicker">
+          <div class="ticker-track">
+            <span>AFRICOIN <b class="text-emerald-400">+3.2%</b></span>
+            <span>BITPULA <b style="color: #EF4444">-1.1%</b></span>
+            <span>SAVANNAH <b class="text-emerald-400">+0.8%</b></span>
+            <span>KORA TOKEN <b class="text-emerald-400">+4.3%</b></span>
+            <span>AFRICOIN <b class="text-emerald-400">+3.2%</b></span>
+            <span>BITPULA <b style="color: #EF4444">-1.1%</b></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 📈 Bourses africaines -->
+      <div class="bg-[rgba(2,6,23,0.86)] backdrop-blur-md border border-slate-700/40 rounded-xl p-4 overflow-hidden relative">
+        <h3 class="text-[--accent] font-semibold text-sm mb-2 text-center">Bourses africaines</h3>
+        <div class="ticker-container" id="stocksTicker">
+          <div class="ticker-track">
+            <span>BRVM CI <b class="text-emerald-400">+0.6%</b></span>
+            <span>JSE ALL SHARE <b style="color: #EF4444">-0.3%</b></span>
+            <span>NSE NIGERIA <b class="text-emerald-400">+1.4%</b></span>
+            <span>EGX 30 <b class="text-emerald-400">+0.9%</b></span>
+            <span>BRVM CI <b class="text-emerald-400">+0.6%</b></span>
+            <span>JSE ALL SHARE <b style="color: #EF4444">-0.3%</b></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 💱 Devises africaines -->
+      <div class="bg-[rgba(2,6,23,0.86)] backdrop-blur-md border border-slate-700/40 rounded-xl p-4 overflow-hidden relative">
+        <h3 class="text-[--accent] font-semibold text-sm mb-2 text-center">Devises africaines</h3>
+        <div class="ticker-container" id="forexTicker">
+          <div class="ticker-track">
+            <span>USD/XOF <b style="color: #EF4444">-0.2%</b></span>
+            <span>EUR/ZAR <b class="text-emerald-400">+0.4%</b></span>
+            <span>USD/KES <b style="color: #EF4444">-0.1%</b></span>
+            <span>GBP/NGN <b class="text-emerald-400">+0.7%</b></span>
+            <span>USD/XOF <b style="color: #EF4444">-0.2%</b></span>
+            <span>EUR/ZAR <b class="text-emerald-400">+0.4%</b></span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- MAIN CONTENT SECTIONS -->
+  <main>
+    <!-- Insights Section -->
+    <section id="insights" class="py-16">
+      <div class="mx-auto max-w-7xl px-4">
+        <div class="text-center mb-12">
+          <h2 class="text-4xl font-bold mb-4">Latest Insights</h2>
+          <p class="text-[--muted] text-lg">Real-time analysis and deep dives into African markets</p>
+        </div>
+        
+        <div class="grid md:grid-cols-3 gap-8">
+          <article class="bg-[--panel] rounded-xl p-6 border border-slate-700/50 card-hover shimmer">
+            <div class="flex items-center gap-2 mb-3 relative z-10">
+              <span class="px-2 py-1 bg-red-500/20 text-red-400 text-xs font-semibold rounded">FLASH BRIEF</span>
+              <span class="text-xs text-[--muted]">2 min ago</span>
+            </div>
+            <h3 class="text-xl font-bold mb-3 relative z-10">Nigeria's Naira Strengthens Against Dollar</h3>
+            <p class="text-[--muted] mb-4 relative z-10">Central Bank intervention shows immediate impact on currency markets...</p>
+            <button class="text-[--accent] font-semibold hover:underline relative z-10">Read More →</button>
+          </article>
+
+          <article class="bg-[--panel] rounded-xl p-6 border border-slate-700/50 card-hover">
+            <div class="flex items-center gap-2 mb-3 relative z-10">
+              <span class="px-2 py-1 bg-blue-500/20 text-blue-400 text-xs font-semibold rounded">DEEP REPORT</span>
+              <span class="text-xs text-[--muted]">15 min ago</span>
+            </div>
+            <h3 class="text-xl font-bold mb-3 relative z-10">East African Trade Bloc Expansion</h3>
+            <p class="text-[--muted] mb-4 relative z-10">Comprehensive analysis of the EAC's new trade agreements and economic implications...</p>
+            <button class="text-[--accent] font-semibold hover:underline relative z-10">Read More →</button>
+          </article>
+
+          <article class="bg-[--panel] rounded-xl p-6 border border-slate-700/50 card-hover">
+            <div class="flex items-center gap-2 mb-3 relative z-10">
+              <span class="px-2 py-1 bg-purple-500/20 text-purple-400 text-xs font-semibold rounded">INTEL BRIEF</span>
+              <span class="text-xs text-[--muted]">1 hour ago</span>
+            </div>
+            <h3 class="text-xl font-bold mb-3 relative z-10">South African Mining Sector Outlook</h3>
+            <p class="text-[--muted] mb-4 relative z-10">Strategic intelligence on commodity prices and mining operations across the region...</p>
+            <button class="text-[--accent] font-semibold hover:underline relative z-10">Read More →</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data Explorer Section -->
+    <section id="data" class="py-16 bg-[--panel]">
+      <div class="mx-auto max-w-7xl px-4">
+        <div class="text-center mb-12">
+          <h2 class="text-4xl font-bold mb-4">Data Explorer</h2>
+          <p class="text-[--muted] text-lg">Interactive dashboards and real-time economic indicators</p>
+        </div>
+        
+        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="bg-[--bg] rounded-xl p-6 border border-slate-700/50 data-card">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold">Currency Rates</h3>
+              <span class="text-2xl data-icon">💱</span>
+            </div>
+            <div class="text-2xl font-bold text-[--accent] mb-2">54 Pairs</div>
+            <div class="text-sm text-green-400">+12% this week</div>
+          </div>
+
+          <div class="bg-[--bg] rounded-xl p-6 border border-slate-700/50 data-card">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold">Stock Markets</h3>
+              <span class="text-2xl data-icon">📈</span>
+            </div>
+            <div class="text-2xl font-bold text-[--accent] mb-2">23 Exchanges</div>
+            <div class="text-sm text-blue-400">Live tracking</div>
+          </div>
+
+          <div class="bg-[--bg] rounded-xl p-6 border border-slate-700/50 data-card">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold">Commodities</h3>
+              <span class="text-2xl data-icon">🛢️</span>
+            </div>
+            <div class="text-2xl font-bold text-[--accent] mb-2">15 Markets</div>
+            <div class="text-sm text-orange-400">Real-time prices</div>
+          </div>
+
+          <div class="bg-[--bg] rounded-xl p-6 border border-slate-700/50 data-card">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold">Economic Data</h3>
+              <span class="text-2xl data-icon">📊</span>
+            </div>
+            <div class="text-2xl font-bold text-[--accent] mb-2">200+ Indicators</div>
+            <div class="text-sm text-purple-400">Updated daily</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Forum Section -->
+    <section id="forum" class="py-16">
+      <div class="mx-auto max-w-7xl px-4">
+        <div class="text-center mb-12">
+          <h2 class="text-4xl font-bold mb-4">Community Forum</h2>
+          <p class="text-[--muted] text-lg">Connect with analysts, traders, and economic experts</p>
+        </div>
+        
+        <div class="max-w-4xl mx-auto">
+          <div class="bg-[--panel] rounded-xl p-8 border border-slate-700/50 forum-post">
+            <div class="flex items-center gap-4 mb-6 relative z-10">
+              <div class="w-12 h-12 bg-[--accent] rounded-full flex items-center justify-center text-black font-bold">
+                AK
+              </div>
+              <div>
+                <div class="font-semibold">Amara Kone</div>
+                <div class="text-sm text-[--muted]">Senior Economic Analyst • 2 hours ago</div>
+              </div>
+            </div>
+            <h3 class="text-xl font-bold mb-3 relative z-10">Thoughts on the recent ECOWAS monetary policy changes?</h3>
+            <p class="text-[--muted] mb-4 relative z-10">The recent announcements from the ECOWAS central banks suggest a coordinated approach to inflation control. What are your thoughts on the potential impact on regional trade?</p>
+            <div class="flex items-center gap-6 text-sm text-[--muted] relative z-10">
+              <button class="hover:text-[--accent] transition-colors">👍 24 Likes</button>
+              <button class="hover:text-[--accent] transition-colors">💬 12 Replies</button>
+              <button class="hover:text-[--accent] transition-colors">🔗 Share</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer id="about" class="py-16 bg-[--panel] border-t border-slate-700/50">
+    <div class="mx-auto max-w-7xl px-4">
+
+
+      <div class="grid md:grid-cols-4 gap-8">
+        <div class="md:col-span-2">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-lg flex items-center justify-center bg-[--accent]">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M3 12h18M12 3v18" stroke="#07121a" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="text-xl font-bold text-[--accent]">UMOJA INSIGHTS</div>
+          </div>
+          <p class="text-[--muted] mb-4">
+            Africa's premier source for real-time economic intelligence, market analysis, and strategic insights.
+          </p>
+
+
+          <div>
+            <h5 class="font-semibold mb-3 text-white text-center">Follow us</h5>
+            <div class="flex gap-4 justify-center">
+              <button class="w-10 h-10 bg-slate-700 rounded-full flex items-center justify-center hover:bg-[--accent] hover:text-black transition-colors" title="LinkedIn">
+                💼
+              </button>
+              <button class="w-10 h-10 bg-slate-700 rounded-full flex items-center justify-center hover:bg-[--accent] hover:text-black transition-colors" title="X (Twitter)">
+                ❌
+              </button>
+              <button class="w-10 h-10 bg-slate-700 rounded-full flex items-center justify-center hover:bg-[--accent] hover:text-black transition-colors" title="Facebook">
+                📘
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <div>
+          <h4 class="font-bold mb-4">Products</h4>
+          <ul class="space-y-2 text-[--muted]">
+            <li><a href="#" class="hover:text-[--accent] transition-colors">FlashBriefs</a></li>
+            <li><a href="#" class="hover:text-[--accent] transition-colors">DeepReports</a></li>
+            <li><a href="#" class="hover:text-[--accent] transition-colors">IntelBriefs</a></li>
+            <li><a href="#" class="hover:text-[--accent] transition-colors">Data API</a></li>
+          </ul>
+        </div>
+        
+        <div>
+          <h4 class="font-bold mb-4">Company</h4>
+          <ul class="space-y-2 text-[--muted]">
+            <li><a href="#" class="hover:text-[--accent] transition-colors">About Us</a></li>
+            <li><a href="#" class="hover:text-[--accent] transition-colors">Careers</a></li>
+            <li><a href="#" class="hover:text-[--accent] transition-colors">Contact</a></li>
+            <li><a href="#" class="hover:text-[--accent] transition-colors">Privacy Policy</a></li>
+          </ul>
+        </div>
+      </div>
+      
+      <div class="border-t border-slate-700/50 mt-12 pt-8 flex justify-between items-center text-[--muted]">
+        <p>&copy; 2024 Umoja Insights. All rights reserved.</p>
+        <p class="italic">Made with passion for Africa</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Language translations
+    const translations = {
+      fr: {
+        home: "Accueil",
+        insights: "Analyses",
+        dataExplorer: "Explorateur de Données",
+        forum: "Forum",
+        about: "À Propos",
+        signIn: "Se connecter",
+        slogan: "L'Afrique, en données et en perspective",
+        heroTitle1: "Intelligence",
+        heroTitle2: "Temps Réel",
+        heroTitle3: "de l'Afrique",
+        heroSubtitle: "FlashBriefs • DeepReports • IntelBriefs — Votre source d'intelligence économique pour l'Afrique",
+        exploreInsights: "Explorer les Analyses",
+        viewDemo: "Voir la Démo",
+        liveData: "DONNÉES EN DIRECT",
+        updatedEvery: "Mis à jour toutes les 30 secondes",
+        cryptoLabel: "CRYPTOMONNAIES AFRICAINES",
+        forexLabel: "DONNÉES BOURSIÈRES AFRICAINES",
+        currencyLabel: "DEVISES AFRICAINES",
+        latestInsights: "Dernières Analyses",
+        insightsSubtitle: "Analyses en temps réel et études approfondies des marchés africains",
+        dataExplorerTitle: "Explorateur de Données",
+        dataExplorerSubtitle: "Tableaux de bord interactifs et indicateurs économiques en temps réel",
+        communityForum: "Forum Communautaire",
+        forumSubtitle: "Connectez-vous avec des analystes, traders et experts économiques",
+        currencyRates: "Taux de Change",
+        stockMarkets: "Marchés Boursiers",
+        commodities: "Matières Premières",
+        economicData: "Données Économiques",
+        products: "Produits",
+        company: "Entreprise",
+        aboutUs: "À Propos",
+        careers: "Carrières",
+        contact: "Contact",
+        privacyPolicy: "Politique de Confidentialité",
+        copyright: "© 2024 Umoja Insights. Tous droits réservés.",
+        madeWith: "Conçu avec passion pour l'Afrique",
+        languageChanged: "Langue changée",
+        followUs: "Suivez-nous"
+      },
+      en: {
+        home: "Home",
+        insights: "Insights",
+        dataExplorer: "Data Explorer",
+        forum: "Forum",
+        about: "About",
+        signIn: "Sign in",
+        slogan: "Africa, in data and perspective",
+        heroTitle1: "Africa's",
+        heroTitle2: "Real-Time",
+        heroTitle3: "Intelligence",
+        heroSubtitle: "FlashBriefs • DeepReports • IntelBriefs — Your source for economic intelligence in Africa",
+        exploreInsights: "Explore Insights",
+        viewDemo: "View Demo",
+        liveData: "LIVE DATA",
+        updatedEvery: "Updated every 30 seconds",
+        cryptoLabel: "AFRICAN CRYPTOCURRENCIES",
+        forexLabel: "AFRICAN STOCK DATA",
+        currencyLabel: "AFRICAN CURRENCIES",
+        latestInsights: "Latest Insights",
+        insightsSubtitle: "Real-time analysis and deep dives into African markets",
+        dataExplorerTitle: "Data Explorer",
+        dataExplorerSubtitle: "Interactive dashboards and real-time economic indicators",
+        communityForum: "Community Forum",
+        forumSubtitle: "Connect with analysts, traders, and economic experts",
+        currencyRates: "Currency Rates",
+        stockMarkets: "Stock Markets",
+        commodities: "Commodities",
+        economicData: "Economic Data",
+        products: "Products",
+        company: "Company",
+        aboutUs: "About Us",
+        careers: "Careers",
+        contact: "Contact",
+        privacyPolicy: "Privacy Policy",
+        copyright: "© 2024 Umoja Insights. All rights reserved.",
+        madeWith: "Made with passion for Africa",
+        languageChanged: "Language changed",
+        followUs: "Follow us"
+      },
+      ar: {
+        home: "الرئيسية",
+        insights: "التحليلات",
+        dataExplorer: "مستكشف البيانات",
+        forum: "المنتدى",
+        about: "حول",
+        signIn: "تسجيل الدخول",
+        slogan: "أفريقيا، في البيانات والمنظور",
+        heroTitle1: "ذكاء",
+        heroTitle2: "الوقت الفعلي",
+        heroTitle3: "لأفريقيا",
+        heroSubtitle: "تقارير سريعة • تقارير عميقة • موجزات استخباراتية — مصدرك للذكاء الاقتصادي في أفريقيا",
+        exploreInsights: "استكشف التحليلات",
+        viewDemo: "عرض التجريبي",
+        liveData: "بيانات مباشرة",
+        updatedEvery: "يتم التحديث كل 30 ثانية",
+        cryptoLabel: "العملات المشفرة الأفريقية",
+        forexLabel: "بيانات البورصة الأفريقية",
+        currencyLabel: "العملات الأفريقية",
+        latestInsights: "أحدث التحليلات",
+        insightsSubtitle: "تحليل في الوقت الفعلي ودراسات معمقة للأسواق الأفريقية",
+        dataExplorerTitle: "مستكشف البيانات",
+        dataExplorerSubtitle: "لوحات تحكم تفاعلية ومؤشرات اقتصادية في الوقت الفعلي",
+        communityForum: "منتدى المجتمع",
+        forumSubtitle: "تواصل مع المحللين والتجار والخبراء الاقتصاديين",
+        currencyRates: "أسعار العملات",
+        stockMarkets: "أسواق الأسهم",
+        commodities: "السلع",
+        economicData: "البيانات الاقتصادية",
+        products: "المنتجات",
+        company: "الشركة",
+        aboutUs: "من نحن",
+        careers: "الوظائف",
+        contact: "اتصل بنا",
+        privacyPolicy: "سياسة الخصوصية",
+        copyright: "© 2024 Umoja Insights. جميع الحقوق محفوظة.",
+        madeWith: "صُنع بشغف لأفريقيا",
+        languageChanged: "تم تغيير اللغة",
+        followUs: "تابعنا"
+      },
+      es: {
+        home: "Inicio",
+        insights: "Análisis",
+        dataExplorer: "Explorador de Datos",
+        forum: "Foro",
+        about: "Acerca de",
+        signIn: "Iniciar sesión",
+        slogan: "África, en datos y perspectiva",
+        heroTitle1: "Inteligencia",
+        heroTitle2: "en Tiempo Real",
+        heroTitle3: "de África",
+        heroSubtitle: "FlashBriefs • DeepReports • IntelBriefs — Tu fuente de inteligencia económica para África",
+        exploreInsights: "Explorar Análisis",
+        viewDemo: "Ver Demo",
+        liveData: "DATOS EN VIVO",
+        updatedEvery: "Actualizado cada 30 segundos",
+        cryptoLabel: "CRIPTOMONEDAS AFRICANAS",
+        forexLabel: "DATOS BURSÁTILES AFRICANOS",
+        currencyLabel: "MONEDAS AFRICANAS",
+        latestInsights: "Últimos Análisis",
+        insightsSubtitle: "Análisis en tiempo real y estudios profundos de los mercados africanos",
+        dataExplorerTitle: "Explorador de Datos",
+        dataExplorerSubtitle: "Paneles interactivos e indicadores económicos en tiempo real",
+        communityForum: "Foro de la Comunidad",
+        forumSubtitle: "Conéctate con analistas, traders y expertos económicos",
+        currencyRates: "Tipos de Cambio",
+        stockMarkets: "Mercados de Valores",
+        commodities: "Materias Primas",
+        economicData: "Datos Económicos",
+        products: "Productos",
+        company: "Empresa",
+        aboutUs: "Acerca de Nosotros",
+        careers: "Carreras",
+        contact: "Contacto",
+        privacyPolicy: "Política de Privacidad",
+        copyright: "© 2024 Umoja Insights. Todos los derechos reservados.",
+        madeWith: "Hecho con pasión para África",
+        languageChanged: "Idioma cambiado",
+        followUs: "Síguenos"
+      },
+      pt: {
+        home: "Início",
+        insights: "Análises",
+        dataExplorer: "Explorador de Dados",
+        forum: "Fórum",
+        about: "Sobre",
+        signIn: "Entrar",
+        slogan: "África, em dados e perspectiva",
+        heroTitle1: "Inteligência",
+        heroTitle2: "em Tempo Real",
+        heroTitle3: "da África",
+        heroSubtitle: "FlashBriefs • DeepReports • IntelBriefs — Sua fonte de inteligência econômica para a África",
+        exploreInsights: "Explorar Análises",
+        viewDemo: "Ver Demo",
+        liveData: "DADOS AO VIVO",
+        updatedEvery: "Atualizado a cada 30 segundos",
+        cryptoLabel: "CRIPTOMOEDAS AFRICANAS",
+        forexLabel: "DADOS BOLSISTAS AFRICANOS",
+        currencyLabel: "MOEDAS AFRICANAS",
+        latestInsights: "Últimas Análises",
+        insightsSubtitle: "Análise em tempo real e estudos aprofundados dos mercados africanos",
+        dataExplorerTitle: "Explorador de Dados",
+        dataExplorerSubtitle: "Painéis interativos e indicadores econômicos em tempo real",
+        communityForum: "Fórum da Comunidade",
+        forumSubtitle: "Conecte-se com analistas, traders e especialistas econômicos",
+        currencyRates: "Taxas de Câmbio",
+        stockMarkets: "Mercados de Ações",
+        commodities: "Commodities",
+        economicData: "Dados Econômicos",
+        products: "Produtos",
+        company: "Empresa",
+        aboutUs: "Sobre Nós",
+        careers: "Carreiras",
+        contact: "Contato",
+        privacyPolicy: "Política de Privacidade",
+        copyright: "© 2024 Umoja Insights. Todos os direitos reservados.",
+        madeWith: "Feito com paixão para a África",
+        languageChanged: "Idioma alterado",
+        followUs: "Siga-nos"
+      },
+      tr: {
+        home: "Ana Sayfa",
+        insights: "Analizler",
+        dataExplorer: "Veri Gezgini",
+        forum: "Forum",
+        about: "Hakkında",
+        signIn: "Giriş Yap",
+        slogan: "Afrika, veri ve perspektif içinde",
+        heroTitle1: "Afrika'nın",
+        heroTitle2: "Gerçek Zamanlı",
+        heroTitle3: "Zekası",
+        heroSubtitle: "FlashBriefs • DeepReports • IntelBriefs — Afrika için ekonomik istihbarat kaynağınız",
+        exploreInsights: "Analizleri Keşfet",
+        viewDemo: "Demo İzle",
+        liveData: "CANLI VERİ",
+        updatedEvery: "Her 30 saniyede güncellenir",
+        cryptoLabel: "AFRİKA KRİPTO PARALARI",
+        forexLabel: "AFRİKA BORSA VERİLERİ",
+        currencyLabel: "AFRİKA PARA BİRİMLERİ",
+        latestInsights: "Son Analizler",
+        insightsSubtitle: "Afrika pazarlarının gerçek zamanlı analizi ve derinlemesine incelemesi",
+        dataExplorerTitle: "Veri Gezgini",
+        dataExplorerSubtitle: "Etkileşimli panolar ve gerçek zamanlı ekonomik göstergeler",
+        communityForum: "Topluluk Forumu",
+        forumSubtitle: "Analistler, tüccarlar ve ekonomi uzmanlarıyla bağlantı kurun",
+        currencyRates: "Döviz Kurları",
+        stockMarkets: "Hisse Senedi Piyasaları",
+        commodities: "Emtialar",
+        economicData: "Ekonomik Veriler",
+        products: "Ürünler",
+        company: "Şirket",
+        aboutUs: "Hakkımızda",
+        careers: "Kariyer",
+        contact: "İletişim",
+        privacyPolicy: "Gizlilik Politikası",
+        copyright: "© 2024 Umoja Insights. Tüm hakları saklıdır.",
+        madeWith: "Afrika için tutkuyla yapıldı",
+        languageChanged: "Dil değiştirildi",
+        followUs: "Bizi takip edin"
+      },
+      zh: {
+        home: "首页",
+        insights: "洞察",
+        dataExplorer: "数据浏览器",
+        forum: "论坛",
+        about: "关于",
+        signIn: "登录",
+        slogan: "非洲，数据与视角",
+        heroTitle1: "非洲的",
+        heroTitle2: "实时",
+        heroTitle3: "智能",
+        heroSubtitle: "快讯 • 深度报告 • 情报简报 — 您的非洲经济情报来源",
+        exploreInsights: "探索洞察",
+        viewDemo: "查看演示",
+        liveData: "实时数据",
+        updatedEvery: "每30秒更新",
+        cryptoLabel: "非洲加密货币",
+        forexLabel: "非洲股市数据",
+        currencyLabel: "非洲货币",
+        latestInsights: "最新洞察",
+        insightsSubtitle: "非洲市场的实时分析和深度研究",
+        dataExplorerTitle: "数据浏览器",
+        dataExplorerSubtitle: "交互式仪表板和实时经济指标",
+        communityForum: "社区论坛",
+        forumSubtitle: "与分析师、交易员和经济专家联系",
+        currencyRates: "汇率",
+        stockMarkets: "股票市场",
+        commodities: "大宗商品",
+        economicData: "经济数据",
+        products: "产品",
+        company: "公司",
+        aboutUs: "关于我们",
+        careers: "职业",
+        contact: "联系",
+        privacyPolicy: "隐私政策",
+        copyright: "© 2024 Umoja Insights. 版权所有。",
+        madeWith: "为非洲倾情打造",
+        languageChanged: "语言已更改",
+        followUs: "关注我们"
+      },
+      sw: {
+        home: "Nyumbani",
+        insights: "Ufahamu",
+        dataExplorer: "Kivinjari cha Data",
+        forum: "Jukwaa",
+        about: "Kuhusu",
+        signIn: "Ingia",
+        slogan: "Afrika, katika data na mtazamo",
+        heroTitle1: "Akili ya",
+        heroTitle2: "Wakati Halisi",
+        heroTitle3: "ya Afrika",
+        heroSubtitle: "FlashBriefs • DeepReports • IntelBriefs — Chanzo chako cha akili za kiuchumi za Afrika",
+        exploreInsights: "Chunguza Ufahamu",
+        viewDemo: "Ona Onyesho",
+        liveData: "DATA YA MOJA KWA MOJA",
+        updatedEvery: "Inasasishwa kila sekunde 30",
+        cryptoLabel: "SARAFU ZA KIDIJITALI ZA AFRIKA",
+        forexLabel: "DATA ZA SOKO LA HISA LA AFRIKA",
+        currencyLabel: "SARAFU ZA AFRIKA",
+        latestInsights: "Ufahamu wa Hivi Karibuni",
+        insightsSubtitle: "Uchambuzi wa wakati halisi na utafiti wa kina wa masoko ya Afrika",
+        dataExplorerTitle: "Kivinjari cha Data",
+        dataExplorerSubtitle: "Dashibodi za maingiliano na viashiria vya kiuchumi vya wakati halisi",
+        communityForum: "Jukwaa la Jamii",
+        forumSubtitle: "Unganisha na wachambuzi, wafanyabiashara na wataalamu wa uchumi",
+        currencyRates: "Viwango vya Sarafu",
+        stockMarkets: "Masoko ya Hisa",
+        commodities: "Bidhaa",
+        economicData: "Data za Kiuchumi",
+        products: "Bidhaa",
+        company: "Kampuni",
+        aboutUs: "Kuhusu Sisi",
+        careers: "Kazi",
+        contact: "Wasiliana",
+        privacyPolicy: "Sera ya Faragha",
+        copyright: "© 2024 Umoja Insights. Haki zote zimehifadhiwa.",
+        madeWith: "Imetengenezwa kwa shauku kwa Afrika",
+        languageChanged: "Lugha imebadilishwa",
+        followUs: "Tufuate"
+      }
+    };
+
+    let currentLanguage = 'en';
+
+    // Language selector functionality
+    const languageBtn = document.getElementById('languageBtn');
+    const languageMenu = document.getElementById('languageMenu');
+    const currentLang = document.getElementById('currentLang');
+    const langArrow = document.getElementById('langArrow');
+
+    function toggleLanguageMenu() {
+      const isOpen = languageMenu.classList.contains('opacity-100');
+      languageMenu.classList.toggle('opacity-100', !isOpen);
+      languageMenu.classList.toggle('visible', !isOpen);
+      languageMenu.classList.toggle('scale-100', !isOpen);
+      languageMenu.classList.toggle('opacity-0', isOpen);
+      languageMenu.classList.toggle('invisible', isOpen);
+      languageMenu.classList.toggle('scale-95', isOpen);
+      langArrow.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+    }
+
+    languageBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleLanguageMenu();
+    });
+
+    document.querySelectorAll('.lang-option').forEach(option => {
+      option.addEventListener('click', () => {
+        currentLang.textContent = option.dataset.code;
+        currentLanguage = option.dataset.lang;
+        toggleLanguageMenu();
+        updatePageContent(option.dataset.lang);
+        showLanguageNotification(option.querySelector('span:last-child').textContent);
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!languageBtn.contains(e.target) && !languageMenu.contains(e.target)) {
+        if (languageMenu.classList.contains('opacity-100')) {
+          toggleLanguageMenu();
+        }
+      }
+    });
+
+    function updatePageContent(lang) {
+      const t = translations[lang];
+      
+      // Update navigation
+      document.querySelector('a[href="#"]').textContent = t.home;
+      document.querySelector('a[href="#insights"]').textContent = t.insights;
+      document.querySelector('a[href="#data"]').textContent = t.dataExplorer;
+      document.querySelector('a[href="#forum"]').textContent = t.forum;
+      document.querySelector('a[href="#about"]').textContent = t.about;
+      document.querySelector('button:contains("Sign in")') && (document.querySelector('button:contains("Sign in")').textContent = t.signIn);
+      
+      // Update slogan
+      document.getElementById('sloganSmall').textContent = t.slogan;
+      
+      // Update hero section
+      const heroTitle = document.querySelector('h1');
+      if (lang === 'ar') {
+        heroTitle.innerHTML = `
+          <span class="text-white">${t.heroTitle1}</span>
+          <span class="text-[--accent] block">${t.heroTitle2}</span>
+          <span class="text-white">${t.heroTitle3}</span>
+        `;
+        heroTitle.style.direction = 'rtl';
+      } else {
+        heroTitle.innerHTML = `
+          <span class="text-white">${t.heroTitle1}</span>
+          <span class="text-[--accent] block">${t.heroTitle2}</span>
+          <span class="text-white">${t.heroTitle3}</span>
+        `;
+        heroTitle.style.direction = 'ltr';
+      }
+      
+      // Update hero subtitle
+      document.querySelector('.text-xl.text-\\[--muted\\]').textContent = t.heroSubtitle;
+      
+      // Update hero buttons
+      document.querySelector('button:contains("Explore")') && (document.querySelector('button:contains("Explore")').textContent = t.exploreInsights);
+      document.querySelector('button:contains("View Demo")') && (document.querySelector('button:contains("View Demo")').textContent = t.viewDemo);
+      
+      // Update live data section
+      document.querySelector('.text-green-400').textContent = t.liveData;
+      document.querySelector('.text-xs.text-\\[--muted\\]').textContent = t.updatedEvery;
+      
+      // Update ticker labels
+      document.querySelectorAll('.text-xs.font-semibold')[0].textContent = t.cryptoLabel;
+      document.querySelectorAll('.text-xs.font-semibold')[1].textContent = t.forexLabel;
+      document.querySelectorAll('.text-xs.font-semibold')[2].textContent = t.currencyLabel;
+      
+      // Update sections
+      document.querySelector('#insights h2').textContent = t.latestInsights;
+      document.querySelector('#insights p').textContent = t.insightsSubtitle;
+      
+      document.querySelector('#data h2').textContent = t.dataExplorerTitle;
+      document.querySelector('#data p').textContent = t.dataExplorerSubtitle;
+      
+      document.querySelector('#forum h2').textContent = t.communityForum;
+      document.querySelector('#forum p').textContent = t.forumSubtitle;
+      
+      // Update data explorer cards
+      const dataCards = document.querySelectorAll('#data h3');
+      if (dataCards.length >= 4) {
+        dataCards[0].textContent = t.currencyRates;
+        dataCards[1].textContent = t.stockMarkets;
+        dataCards[2].textContent = t.commodities;
+        dataCards[3].textContent = t.economicData;
+      }
+      
+      // Update footer
+      const footerSections = document.querySelectorAll('footer h4');
+      if (footerSections.length >= 2) {
+        footerSections[0].textContent = t.products;
+        footerSections[1].textContent = t.company;
+      }
+      
+      // Update footer links
+      const footerLinks = document.querySelectorAll('footer a');
+      const linkTexts = [t.aboutUs, t.careers, t.contact, t.privacyPolicy];
+      footerLinks.forEach((link, index) => {
+        if (linkTexts[index]) {
+          link.textContent = linkTexts[index];
+        }
+      });
+      
+      // Update copyright
+      document.querySelector('footer p:first-of-type').textContent = t.copyright;
+      document.querySelector('footer p.italic').textContent = t.madeWith;
+      
+      // Update mobile menu
+      const mobileLinks = document.querySelectorAll('#mobileMenu a');
+      const mobileLinkTexts = [t.home, t.insights, t.dataExplorer, t.forum, t.about];
+      mobileLinks.forEach((link, index) => {
+        if (mobileLinkTexts[index]) {
+          link.textContent = mobileLinkTexts[index];
+        }
+      });
+      
+      // Update mobile sign in button
+      document.querySelector('#mobileMenu button').textContent = t.signIn;
+      
+      // Update social media section
+      document.querySelector('footer h5').textContent = t.followUs;
+      
+      // Set document direction for RTL languages
+      if (lang === 'ar') {
+        document.documentElement.setAttribute('dir', 'rtl');
+      } else {
+        document.documentElement.setAttribute('dir', 'ltr');
+      }
+    }
+
+    function showLanguageNotification(langName) {
+      const t = translations[currentLanguage];
+      // Create notification element
+      const notification = document.createElement('div');
+      notification.className = 'fixed top-20 right-4 bg-[--accent] text-black px-4 py-2 rounded-lg shadow-lg z-50 transform translate-x-full transition-transform duration-300';
+      notification.textContent = `${t.languageChanged}: ${langName}`;
+      
+      document.body.appendChild(notification);
+      
+      // Show notification
+      setTimeout(() => {
+        notification.style.transform = 'translateX(0)';
+      }, 100);
+      
+      // Hide and remove notification
+      setTimeout(() => {
+        notification.style.transform = 'translateX(100%)';
+        setTimeout(() => {
+          document.body.removeChild(notification);
+        }, 300);
+      }, 2000);
+    }
+
+    // Mobile menu functionality
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const closeMobileMenu = document.getElementById('closeMobileMenu');
+
+    function toggleMobileMenu() {
+      mobileMenu.classList.toggle('open');
+    }
+
+    mobileMenuBtn.addEventListener('click', toggleMobileMenu);
+    closeMobileMenu.addEventListener('click', toggleMobileMenu);
+
+    document.addEventListener('click', (e) => {
+      if (!mobileMenu.contains(e.target) && !mobileMenuBtn.contains(e.target) && mobileMenu.classList.contains('open')) {
+        toggleMobileMenu();
+      }
+    });
+
+    // Breaking news functionality
+    const breakingNews = [
+      { text: "Nigeria's Central Bank raises interest rates to 18.75%", meta: "Lagos • 2 min ago" },
+      { text: "South African Rand hits 3-month high against USD", meta: "Johannesburg • 15 min ago" },
+      { text: "Kenya signs $2.3B infrastructure deal with China", meta: "Nairobi • 1 hour ago" }
+    ];
+
+    let currentNewsIndex = 0;
+
+    function showBreakingNews() {
+      const breaking = document.getElementById('breaking');
+      const news = breakingNews[currentNewsIndex];
+      
+      document.getElementById('breakingText').textContent = news.text;
+      document.getElementById('breakingMeta').textContent = news.meta;
+      
+      breaking.classList.add('show');
+      
+      setTimeout(() => {
+        breaking.classList.remove('show');
+        currentNewsIndex = (currentNewsIndex + 1) % breakingNews.length;
+      }, 5000);
+    }
+
+    setInterval(showBreakingNews, 8000);
+    setTimeout(showBreakingNews, 2000);
+
+    // Smooth scrolling for navigation links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (mobileMenu.classList.contains('open')) {
+            toggleMobileMenu();
+          }
+        }
+      });
+    });
+
+
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'992df334e220d7c8',t:'MTc2MTE4ODA2OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
